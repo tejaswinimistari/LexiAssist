@@ -1,0 +1,15 @@
+# LexiAssist — learning support (notes converter + error detection + writing practice)
+fastapi>=0.110
+uvicorn[standard]>=0.29
+python-multipart>=0.0.9
+pydantic>=2.0
+
+# Reading support
+pyphen>=0.14        # syllable splitting
+PyMuPDF>=1.24       # PDF text extraction (imported as fitz)
+Pillow>=10          # handwritten-image handling
+
+# Optional: handwritten-note OCR (app runs fine without a key)
+google-genai>=1.0
+
+python-dotenv>=1.0

@@ -1,0 +1,22 @@
+# --- Environment & secrets ---
+.env
+
+# --- Python ---
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+ENV/
+
+# --- App data & local database (created at runtime; may hold user data) ---
+Backend/lexassist.db
+Backend/lexassist.db-journal
+Backend/lexassist.db-wal
+Backend/lexassist.db-shm
+Backend/data/
+
+# --- IDE & OS ---
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

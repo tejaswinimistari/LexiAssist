@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LexiAssist - Identify &amp; Correct Errors</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        @font-face {
+            font-family: 'OpenDyslexic';
+            src: local('OpenDyslexic'), url('fonts/OpenDyslexic-Regular.ttf') format('truetype'), url('https://cdn.jsdelivr.net/npm/open-dyslexic@1.0.3/otf/OpenDyslexic-Regular.otf') format('opentype');
+            font-weight: normal; font-style: normal;
+        }
+        :root {
+            --navy: #000080;
+            --cream-bg: #fdfbf7;
+            --soft-blue: #e6eef9;
+            --text-main: #222;
+        }
+        body {
+            font-family: 'OpenDyslexic', Verdana, sans-serif;
+            background-color: var(--cream-bg);
+            color: var(--text-main);
+            line-height: 1.8;
+            letter-spacing: 0.08em;
+            word-spacing: 0.12em;
+            display: flex; flex-direction: column; min-height: 100vh;
+        }
+        main { flex: 1; }
+        .navbar { background-color: #ffffff !important; box-shadow: 0 2px 10px rgba(0,0,0,0.1); padding: 1rem 2rem; }
+        .navbar-brand { font-size: 28px; color: var(--navy) !important; font-weight: bold; }
+        .nav-link { color: var(--text-main) !important; margin-right: 20px; font-weight: bold; }
+        .nav-link:hover { color: var(--navy) !important; }
+
+        .card { border: none; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); margin-bottom: 25px; background: #fff; }
+        .upload-container {
+            border: 2px dashed #cbd5e1; padding: 40px; border-radius: 15px; text-align: center;
+            background: #f8fafc; cursor: pointer; transition: all 0.3s;
+        }
+        .upload-container:hover { border-color: var(--navy); background: #f1f5f9; }
+
+        /* Reading ruler (same as Notes Converter) */
+        #readingRuler {
+            position: fixed; left: 0; width: 100%; height: 50px;
+            background: rgba(255, 255, 0, 0.2);
+            border-top: 2px solid rgba(255, 221, 0, 0.5);
+            border-bottom: 2px solid rgba(255, 221, 0, 0.5);
+            pointer-events: none; display: none; z-index: 10000;
+        }
+
+        /* BDA easy-reading output — same reading area as Notes Converter */
+        .reading-area {
+            background: #fdfbf7; text-align: left; padding: 40px; border-radius: 20px;
+            border: 1px solid #e2e8f0; min-height: 300px; overflow-y: auto;
+            font-size: 24px; line-height: 2.2; letter-spacing: 0.06em; word-spacing: 0.14em; color: #1a1a2e;
+        }
+        .word { display: inline-block; cursor: pointer; padding: 2px 4px; border-radius: 6px; transition: background 0.2s, color 0.2s; }
+        /* BDA highlighter: high-contrast navy pill, no movement/scaling of
+           nearby words while reading aloud. */
+        .word.active { background-color: var(--navy) !important; color: #ffffff !important; border-radius: 6px; box-shadow: 0 0 0 2px var(--navy); font-weight: 700; }
+
+        .easy-reading {
+            background: #fdfbf7; color: #1a1a2e; text-align: left;
+            font-size: 20px; line-height: 2; letter-spacing: 0.06em; word-spacing: 0.14em;
+            padding: 24px 28px; border-radius: 16px; border: 1px solid #e2e8f0;
+        }
+        .mistake-item {
+            background: #fff; border-left: 5px solid var(--navy); border-radius: 10px;
+            padding: 12px 18px; margin-bottom: 10px; text-align: left;
+            font-size: 18px; line-height: 1.9; letter-spacing: 0.05em;
+        }
+        .mistake-item strong { color: var(--navy); }
+
+        .btn-navy { background: var(--navy); color: white; border-radius: 12px; padding: 12px 28px; font-weight: bold; border: none; }
+        .btn-navy:hover { color: white; filter: brightness(1.2); }
+        .btn-outline-navy { background: white; color: var(--navy); border: 2px solid var(--navy); border-radius: 12px; padding: 10px 26px; font-weight: bold; }
+        .btn-outline-navy:hover { background: var(--soft-blue); color: var(--navy); }
+        .btn-group-custom .btn { margin: 5px; border-radius: 10px; font-weight: bold; padding: 10px 15px; width: 60px; }
+        .btn-play { background: #22c55e; color: white; border: none; }
+        .btn-pause { background: #eab308; color: white; border: none; }
+        .btn-stop { background: #ef4444; color: white; border: none; }
+
+        .status-bar { font-size: 13px; color: #555; margin-top: 8px; font-weight: bold; }
+        .hidden { display: none !important; }
+        footer { background: var(--navy); color: white; padding: 40px 0; text-align: center; margin-top: auto; }
+        .navbar-nav { margin-left: auto !important; }
+        .navbar-collapse { justify-content: flex-end; }
+    </style>
+</head>
+<body>
+
+<div id="readingRuler"></div>
+
+<nav class="navbar navbar-expand-lg navbar-light bg-white sticky-top shadow-sm">
+    <div class="container">
+        <a class="navbar-brand d-flex align-items-center" href="index.html">
+            <span class="me-2">◈</span> LexiAssist
+        </a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#lexiNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="lexiNav">
+            <ul class="navbar-nav ms-auto align-items-center">
+                <li class="nav-item"><a class="nav-link fw-bold" href="notes_convertor.html">📝 Notes Converter</a></li>
+                <li class="nav-item"><a class="nav-link fw-bold" href="writing_practice.html">✍️ Writing Practice</a></li>
+                <li class="nav-item auth-area d-flex align-items-center"></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<main class="container py-5">
+    <div class="text-center mb-4">
+        <h1 style="color: var(--navy);">🔍 Identify &amp; Correct Errors</h1>
+        <p class="text-muted">Upload a photo of your handwriting. We will show what you wrote, the corrected words in the easy-reading view, and what to practise — kindly, step by step.</p>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card p-4">
+                <div class="upload-container" id="dropArea">
+                    <p class="fs-5 mb-1">⬆ Upload a photo of your handwriting</p>
+                    <input type="file" id="hwInput" accept="image/*" hidden>
+                    <p id="fileName" class="text-muted small mb-0">No image chosen — tap here to choose one</p>
+                </div>
+                <div class="status-bar d-flex justify-content-between px-2">
+                    <span id="processingStatus">Ready</span>
+                    <span>Photo or screenshot both work</span>
+                </div>
+            </div>
+
+            <div id="reportSection" class="hidden">
+                <div class="card p-4">
+                    <h2 style="color: var(--navy);" class="h4">What you wrote</h2>
+                    <div class="easy-reading" id="originalText">—</div>
+                </div>
+
+                <h2 style="color: var(--navy);" class="h4 mb-3">Corrected text — easy-reading view</h2>
+                <div class="reading-area shadow-sm" id="readingArea">
+                    <div id="readingText">Your corrected text will appear here...</div>
+                </div>
+                <div class="status-bar d-flex justify-content-between px-2">
+                    <span id="wordCount">Words: 0</span>
+                    <span>Click any word to hear it</span>
+                </div>
+
+                <div class="card p-4 mt-4">
+                    <h2 style="color: var(--navy);" class="h4">Words to practise</h2>
+                    <div id="mistakesList">
+                        <p class="text-muted mb-0">No mistakes found. Well done!</p>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-3 justify-content-center pb-4">
+                    <button class="btn-outline-navy" onclick="downloadReportTXT()">📄 Download Report (.txt)</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card p-4 mb-4">
+                <h4 style="color: var(--navy);">🎨 Style Customizer</h4>
+                <hr>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Font Size</label>
+                    <input type="range" class="form-range" id="fontSize" min="16" max="60" value="24">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Letter Spacing</label>
+                    <input type="range" class="form-range" id="letterSpacing" min="0" max="15" step="0.5" value="2">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Word Spacing</label>
+                    <input type="range" class="form-range" id="wordSpacing" min="0" max="40" value="8">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Line Spacing</label>
+                    <input type="range" class="form-range" id="lineHeight" min="1.5" max="5" step="0.1" value="2.5">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Font Boldness (Weight)</label>
+                    <input type="range" class="form-range" id="fontWeight" min="100" max="900" step="100" value="400">
+                </div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label class="form-label small fw-bold">Text Color</label>
+                        <input type="color" class="form-control form-control-color w-100" id="fontColor" value="#1a1a2e">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-bold">Paper Color</label>
+                        <input type="color" class="form-control form-control-color w-100" id="bgColor" value="#fdfbf7">
+                    </div>
+                </div>
+                <div class="bg-light p-3 rounded-3 mt-4">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="rulerToggle">
+                        <label class="form-check-label ms-2 fw-bold" for="rulerToggle">Reading Ruler</label>
+                    </div>
+                    <div class="form-check form-switch mt-2">
+                        <input class="form-check-input" type="checkbox" id="syllableToggle">
+                        <label class="form-check-label ms-2 fw-bold" for="syllableToggle">Syllable Mode</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card p-4">
+                <h4 style="color: var(--navy);">🔊 Voice Settings</h4>
+                <hr>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Reading Speed</label>
+                    <input type="range" class="form-range" id="voiceRate" min="0.5" max="2" step="0.1" value="1">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Voice Pitch</label>
+                    <input type="range" class="form-range" id="voicePitch" min="0" max="2" step="0.1" value="1">
+                </div>
+                <div class="btn-group-custom text-center mt-2">
+                    <button onclick="startReading()" class="btn btn-play" title="Play">▶</button>
+                    <button onclick="pauseReading()" class="btn btn-pause" title="Pause">⏸</button>
+                    <button onclick="stopReading()" class="btn btn-stop" title="Stop">⏹</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<footer>
+    <div class="container">
+        <p class="mb-1">© 2026 LexiAssist | Built with Accessibility in Mind</p>
+        <small>Supporting Inclusive Education Worldwide</small>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="script/reversed_letters.js"></script>
+<script src="script/auth.js"></script>
+</body>
+</html>
