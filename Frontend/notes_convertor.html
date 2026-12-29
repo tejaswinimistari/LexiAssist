@@ -184,24 +184,24 @@
                         <button class="nav-link active" id="textTab" onclick="showInput('textSection', this)">Type Text</button>
                     </li>
                     <li class="nav-item">
-                        <button class="nav-link" id="pdfTab" onclick="showInput('pdfSection', this)">Document</button>
+                        <button class="nav-link" id="pdfTab" onclick="showInput('pdfSection', this)">Document Text Conversion</button>
                     </li>
                     <li class="nav-item">
-                        <button class="nav-link" id="hwTab" onclick="showInput('hwSection', this)">Handwritten (AI)</button>
+                        <button class="nav-link" id="hwTab" onclick="showInput('hwSection', this)">Handwritten Text</button>
                     </li>
                 </ul>
 
                 <section id="textSection">
-                    <textarea id="textInput" class="form-control" rows="8" placeholder="Type or paste your notes here... they convert to the reading view automatically below." style="font-family: inherit;"></textarea>
+                    <textarea id="textInput" class="form-control" rows="8" placeholder="Type or paste your notes here." style="font-family: inherit;"></textarea>
                 </section>
 
                 <section id="pdfSection" class="hidden">
                     <div class="upload-container" onclick="document.getElementById('pdfInput').click()">
-                        <p class="fs-5 mb-1">⬆ Upload PDF, DOCX or TXT</p>
-                        <input type="file" id="pdfInput" accept=".pdf,.docx,.txt,.md" hidden>
+                        <p class="fs-5 mb-1">⬆ Upload PDF or DOCX</p>
+                        <input type="file" id="pdfInput" accept=".pdf,.docx,.md" hidden>
                         <p id="fileName" class="text-muted small mb-0">No file chosen</p>
                     </div>
-                    <p class="text-muted small mt-3 mb-0">Converted text appears in the reading view below. Customize it in Style Customizer, then download it from the Voice Settings panel.</p>
+                    <p class="text-muted small mt-3 mb-0">Converted text appears in the reading view below.</p>
                 </section>
 
                 <section id="hwSection" class="hidden">
@@ -210,12 +210,12 @@
                         <input type="file" id="hwInput" accept="image/*" hidden>
                         <p id="hwFileName" class="text-muted small mb-0">No image chosen</p>
                     </div>
-                    <p class="text-muted small mt-3 mb-0">Converted text appears in the reading view below. Customize it in Style Customizer, then download it from the Voice Settings panel.</p>
+                    <p class="text-muted small mt-3 mb-0">Converted text appears in the reading view below.</p>
                 </section>
             </div>
 
             <div class="reading-area shadow-sm" id="readingArea">
-                <div id="readingText">Your converted text will appear here...</div>
+                <div id="readingText">Your converted text will appear here.</div>
             </div>
             <div class="status-bar d-flex justify-content-between px-2">
                 <span id="wordCount">Words: 0</span>
@@ -289,7 +289,6 @@
 
                 <hr class="my-4">
                 <h6 class="fw-bold mb-2" style="color: var(--navy);">Download</h6>
-                <p class="text-muted small mb-3">Saves the reading view above with your current style settings.</p>
                 <button id="downloadPdfBtn" onclick="exportToPDF()" title="PDF uses the OpenDyslexic font" class="btn w-100 fw-bold py-2" style="background-color: var(--navy); color: white;">📥 Save as PDF</button>
                 <button id="downloadTxtBtn" onclick="downloadText()" class="btn w-100 mt-2 fw-bold py-2" style="background-color: white; color: var(--navy); border: 2px solid var(--navy);">📄 Download .txt</button>
             </div>
