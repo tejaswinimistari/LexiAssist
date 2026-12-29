@@ -12,6 +12,7 @@ the endpoint returns a clear 503 instead of crashing.
 """
 import io
 import json
+import logging
 import os
 import re
 
@@ -24,11 +25,16 @@ from correction_model import correct_text
 load_dotenv()
 
 router = APIRouter(prefix="/reversals", tags=["Error Detection"])
+logger = logging.getLogger(__name__)
 
 
 def _gemini_client():
     key = os.getenv("GEMINI_API_KEY", "").strip()
     if not key:
+        logger.warning(
+            "GEMINI_API_KEY is not set; handwriting error detection is unavailable. "
+            "Set it in the environment (or Render dashboard) to enable it."
+        )
         return None
     from google import genai
 

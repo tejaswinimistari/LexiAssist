@@ -121,9 +121,10 @@ invalidates all old sessions.
 Logged-in pages show a face icon next to the user's first name; clicking it
 opens a dropdown with **Logout**.
 
-Set a strong `SECRET_KEY` in `.env` before any public deployment (see
-Configuration below; a development fallback is used when it is unset, which
-also changes the password fingerprint key).
+Set a strong `SECRET_KEY` locally (`.env`) and in your hosting provider's
+environment (e.g. Render) before any public deployment (see Configuration and
+Deploying on Render below; a development fallback is used when it is unset,
+which also changes the password fingerprint key).
 
 ## Where data is stored
 - **SQLite database:** `Backend/lexassist.db`
@@ -134,19 +135,58 @@ also changes the password fingerprint key).
 - **Exported PDFs saved to history:** `Backend/data/pdfs/`
 - Guest tools work without an account; guest results are not saved to Conversion History.
 
-## Configuration (optional)
-Copy `.env.example` to `.env` in the project root; the backend loads it
-automatically for every service (including authentication secrets at import
-time). Real environment variables still take precedence.
+## Configuration
+Copy `.env.example` to `.env` in the project root for local development; the
+backend loads it automatically for every service (including authentication
+secrets at import time). Real environment variables still take precedence.
 
 - `SECRET_KEY` — signs session cookies and keys the password-uniqueness
   fingerprints. Set a long random value before any public deployment, e.g.
   `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
   `AUTH_SECRET` is accepted as an alias; if neither is set, a development
   fallback is used (changing the key resets all logged-in sessions).
-- `GEMINI_API_KEY` — optional; only needed for the handwritten-photo OCR
-  features. Everything else (typed text, PDF/DOCX/TXT upload, writing
-  practice) works with no keys at all.
+- `GEMINI_API_KEY` — needed for the handwritten-photo features: **Identify &
+  Correct Errors** and **Notes Converter → Scan Handwriting (Photo)**. Without
+  it those requests return HTTP 503 ("Handwriting checking is unavailable
+  right now…") and the server log shows a `GEMINI_API_KEY is not set` warning.
+  The rest of the app (typed text, PDF/DOCX/TXT upload, writing practice,
+  accounts) works without it.
+
+## Deploying on Render
+
+`.env` is git-ignored and is **not** uploaded to GitHub or Render, so a local
+`.env` alone is not enough for the live site. On Render, open the Web Service →
+**Settings / Environment** and configure:
+
+| Setting | Value |
+|---|---|
+| Build Command | `pip install -r requirements.txt` |
+| Start Command | `uvicorn main:app --app-dir Backend --host 0.0.0.0 --port $PORT` |
+| Health Check Path | `/api/health` |
+
+Add these environment variables (exact names, case-sensitive):
+
+- `SECRET_KEY` — a long random value, kept stable across deploys so sessions
+  and password-reuse fingerprints stay valid.
+- `GEMINI_API_KEY` — paste the key value from your local `.env` (or a Google AI
+  Studio key). This enables photo uploads on **Identify & Correct Errors** and
+  **Notes Converter → Scan Handwriting (Photo)**. Without it the pages still
+  load and every other feature works, but uploading a handwritten photo shows
+  "Handwriting checking is unavailable right now. Please try again later, or
+  type your text in the Notes Converter."
+
+After saving the environment variables, Render redeploys automatically; wait
+until the deploy is **Live**, then hard-refresh the page and upload a photo
+again. Never commit `.env` or paste secrets into source files.
+
+Notes for the free tier:
+- Render restarts/rebuilds wipe the local filesystem, so accounts, Conversion
+  History and saved PDFs created on Render are not permanent and are not shared
+  with your laptop's `Backend/lexassist.db` / `Backend/data/`. Attach a Render
+  persistent disk or use an external database/storage if you need them to
+  persist.
+- A service showing "This service has been suspended by its owner" (HTTP 503)
+  must be resumed from the Render dashboard before the URL will open.
 
 ## Project structure
 ```

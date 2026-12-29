@@ -10,6 +10,7 @@ Features (learning support only, no dyslexia detection/diagnosis):
 """
 import io
 import json
+import logging
 import os
 import time
 import zipfile
@@ -35,17 +36,23 @@ PDF_FOLDER.mkdir(parents=True, exist_ok=True)
 HISTORY_FILE = BASE_DIR / "data" / "history.json"
 MAX_HISTORY = 5  # only the previous 5 outputs are ever kept
 
+logger = logging.getLogger(__name__)
+
 _dic = pyphen.Pyphen(lang="en_US")
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 
 
 def _gemini_client():
     """Create a Gemini client lazily; return None if no key is configured."""
-    if not GEMINI_API_KEY:
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        logger.warning(
+            "GEMINI_API_KEY is not set; handwriting photo OCR is unavailable. "
+            "Set it in the environment (or Render dashboard) to enable it."
+        )
         return None
     from google import genai  # imported lazily so the app runs without it
 
-    return genai.Client(api_key=GEMINI_API_KEY)
+    return genai.Client(api_key=api_key)
 
 
 class TextRequest(BaseModel):
